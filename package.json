@@ -1,0 +1,19 @@
+{
+  "name": "healthtwin-ai",
+  "version": "1.0.0",
+  "description": "HealthTwin AI - Proactive Health Solutions",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server-config.js",
+    "dev": "nodemon server-config.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "compression": "^1.7.4",
+    "helmet": "^7.0.0",
+    "morgan": "^1.10.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}

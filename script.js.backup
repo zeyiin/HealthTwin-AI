@@ -1,0 +1,411 @@
+// Wait for the DOM to be fully loaded
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize tooltips
+    const tooltipElements = document.querySelectorAll('[data-tooltip]');
+    tooltipElements.forEach(el => {
+        const tooltip = document.createElement('div');
+        tooltip.className = 'tooltip';
+        tooltip.textContent = el.getAttribute('data-tooltip');
+        el.appendChild(tooltip);
+        
+        el.addEventListener('mouseenter', () => {
+            tooltip.classList.add('show');
+        });
+        
+        el.addEventListener('mouseleave', () => {
+            tooltip.classList.remove('show');
+        });
+    });
+    
+    // Initialize health tips carousel
+    const healthTips = [
+        "Stay hydrated! Aim for 8 glasses of water daily.",
+        "Take short breaks every hour to stretch and move around.",
+        "Practice deep breathing exercises to reduce stress.",
+        "Aim for 7-9 hours of quality sleep each night.",
+        "Incorporate strength training 2-3 times per week."
+    ];
+    
+    const tipElement = document.getElementById('health-tip');
+    if (tipElement) {
+        let currentTip = 0;
+        
+        function showNextTip() {
+            tipElement.style.opacity = 0;
+            
+            setTimeout(() => {
+                currentTip = (currentTip + 1) % healthTips.length;
+                tipElement.textContent = healthTips[currentTip];
+                tipElement.style.opacity = 1;
+            }, 300);
+        }
+        
+        // Change tip every 8 seconds
+        setInterval(showNextTip, 8000);
+        
+        // Show first tip immediately
+        tipElement.textContent = healthTips[0];
+    }
+    // Mobile Menu Toggle
+    const mobileMenuToggle = document.querySelector('.mobile-menu-toggle');
+    const navLinks = document.querySelector('.nav-links');
+    const body = document.body;
+
+    if (mobileMenuToggle) {
+        mobileMenuToggle.addEventListener('click', function() {
+            this.classList.toggle('active');
+            navLinks.classList.toggle('active');
+            body.classList.toggle('menu-open');
+        });
+    }
+
+    // Close mobile menu when clicking on a nav link
+    const navItems = document.querySelectorAll('.nav-links a');
+    navItems.forEach(item => {
+        item.addEventListener('click', () => {
+            if (window.innerWidth <= 768) {
+                mobileMenuToggle.classList.remove('active');
+                navLinks.classList.remove('active');
+                body.classList.remove('menu-open');
+            }
+        });
+    });
+
+    // Sticky Header on Scroll
+    const header = document.querySelector('header');
+    let lastScroll = 0;
+
+    window.addEventListener('scroll', () => {
+        const currentScroll = window.pageYOffset;
+        
+        // Add shadow and reduce padding when scrolling down
+        if (currentScroll > 10) {
+            header.classList.add('scrolled');
+        } else {
+            header.classList.remove('scrolled');
+        }
+
+        // Hide/show header on scroll
+        if (currentScroll > lastScroll && currentScroll > 100) {
+            // Scrolling down
+            header.style.transform = 'translateY(-100%)';
+        } else {
+            // Scrolling up
+            header.style.transform = 'translateY(0)';
+        }
+        
+        lastScroll = currentScroll;
+    });
+
+    // Smooth Scrolling for Anchor Links with offset
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            const targetId = this.getAttribute('href');
+            if (targetId === '#') return;
+            
+            const targetElement = document.querySelector(targetId);
+            if (targetElement) {
+                const headerOffset = 100; // Adjust based on your header height
+                const elementPosition = targetElement.getBoundingClientRect().top;
+                const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+
+                window.scrollTo({
+                    top: offsetPosition,
+                    behavior: 'smooth'
+                });
+            }
+        });
+    });
+
+    // Enhanced Animate Elements on Scroll with Intersection Observer
+    const animateOnScroll = () => {
+        const elements = document.querySelectorAll('.fade-in, .slide-up, .slide-left, .slide-right, .feature-card, .step, .stat-item, .testimonial, .contact-form, .contact-info, .pricing-card');
+        
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    // Remove observer after animation
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        });
+        
+        elements.forEach(element => {
+            observer.observe(element);
+        });
+    };
+
+    // Run once on page load
+    animateOnScroll();
+    
+    // Run on scroll
+    window.addEventListener('scroll', animateOnScroll);
+
+    // Enhanced Counter Animation with Intersection Observer
+    const startCounters = () => {
+        const counters = document.querySelectorAll('.counter');
+        const speed = 100; // The lower the faster
+        let started = false;
+        
+        const animateCounters = () => {
+            if (started) return;
+            
+            let allComplete = true;
+            
+            counters.forEach(counter => {
+                const target = +counter.getAttribute('data-target');
+                const count = +counter.innerText.replace(/,/g, '');
+                const increment = Math.ceil(target / speed);
+                
+                if (count < target) {
+                    allComplete = false;
+                    const newCount = Math.min(count + increment, target);
+                    counter.innerText = newCount.toLocaleString();
+                    requestAnimationFrame(animateCounters);
+                }
+            });
+            
+            started = allComplete;
+        };
+        
+        // Use Intersection Observer to start counters when in view
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting && !started) {
+                    started = true;
+                    animateCounters();
+                }
+            });
+        }, { threshold: 0.5 });
+        
+        counters.forEach(counter => {
+            observer.observe(counter.closest('.stats-section') || document.documentElement);
+        });
+    };
+    
+    // Start counters when stats section is in view
+    const statsSection = document.querySelector('.stats-section');
+    const startCounterOnScroll = () => {
+        const statsTop = statsSection.getBoundingClientRect().top;
+        const windowHeight = window.innerHeight;
+        
+        if (statsTop < windowHeight - 100) {
+            startCounters();
+            // Remove the event listener after starting counters
+            window.removeEventListener('scroll', startCounterOnScroll);
+        }
+    };
+    
+    if (statsSection) {
+        window.addEventListener('scroll', startCounterOnScroll);
+    }
+
+    // Form Validation
+    const contactForm = document.getElementById('contact-form');
+    if (contactForm) {
+        contactForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            let isValid = true;
+            const name = document.getElementById('name');
+            const email = document.getElementById('email');
+            const message = document.getElementById('message');
+            
+            // Reset error states
+            document.querySelectorAll('.form-group').forEach(group => {
+                group.classList.remove('error');
+            });
+            
+            // Validate name
+            if (name.value.trim() === '') {
+                name.closest('.form-group').classList.add('error');
+                isValid = false;
+            }
+            
+            // Validate email
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email.value.trim())) {
+                email.closest('.form-group').classList.add('error');
+                isValid = false;
+            }
+            
+            // Validate message
+            if (message.value.trim() === '') {
+                message.closest('.form-group').classList.add('error');
+                isValid = false;
+            }
+            
+            if (isValid) {
+                // Here you would typically send the form data to a server
+                // For now, we'll just show a success message
+                const formData = new FormData(contactForm);
+                console.log('Form submitted:', Object.fromEntries(formData));
+                
+                // Show success message
+                const successMessage = document.createElement('div');
+                successMessage.className = 'success-message';
+                successMessage.textContent = 'Thank you for your message! We will get back to you soon.';
+                successMessage.style.color = '#4CAF50';
+                successMessage.style.marginTop = '1rem';
+                successMessage.style.fontWeight = '500';
+                
+                // Clear the form
+                contactForm.reset();
+                
+                // Remove any existing success message
+                const existingMessage = contactForm.querySelector('.success-message');
+                if (existingMessage) {
+                    existingMessage.remove();
+                }
+                
+                contactForm.appendChild(successMessage);
+                
+                // Scroll to the success message
+                setTimeout(() => {
+                    successMessage.scrollIntoView({ behavior: 'smooth' });
+                }, 100);
+            }
+        });
+    }
+
+    // Newsletter Form
+    const newsletterForm = document.querySelector('.newsletter-form');
+    if (newsletterForm) {
+        newsletterForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const emailInput = this.querySelector('input[type="email"]');
+            const email = emailInput.value.trim();
+            
+            if (email === '') {
+                showNotification('Please enter your email address', 'error');
+                return;
+            }
+            
+            // Here you would typically send the email to your server
+            console.log('Newsletter subscription:', email);
+            
+            // Show success message
+            showNotification('Thank you for subscribing!', 'success');
+            
+            // Reset the form
+            this.reset();
+        });
+    }
+    
+    // Helper function to show notifications
+    function showNotification(message, type = 'success') {
+        const notification = document.createElement('div');
+        notification.className = `notification ${type}`;
+        notification.textContent = message;
+        
+        // Add styles
+        notification.style.position = 'fixed';
+        notification.style.bottom = '20px';
+        notification.style.right = '20px';
+        notification.style.padding = '15px 25px';
+        notification.style.borderRadius = '4px';
+        notification.style.color = 'white';
+        notification.style.fontWeight = '500';
+        notification.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.15)';
+        notification.style.zIndex = '9999';
+        notification.style.transform = 'translateY(100px)';
+        notification.style.opacity = '0';
+        notification.style.transition = 'all 0.3s ease';
+        
+        if (type === 'success') {
+            notification.style.backgroundColor = '#4CAF50';
+        } else {
+            notification.style.backgroundColor = '#F44336';
+        }
+        
+        document.body.appendChild(notification);
+        
+        // Trigger reflow
+        void notification.offsetWidth;
+        
+        // Show notification
+        notification.style.transform = 'translateY(0)';
+        notification.style.opacity = '1';
+        
+        // Hide after 5 seconds
+        setTimeout(() => {
+            notification.style.transform = 'translateY(100px)';
+            notification.style.opacity = '0';
+            
+            // Remove from DOM after animation
+            setTimeout(() => {
+    const progressBar = document.createElement('div');
+    progressBar.className = 'loader-progress';
+    loadingScreen.appendChild(progressBar);
+    
+    let progress = 0;
+    const interval = setInterval(() => {
+        progress += Math.random() * 15;
+        if (progress > 100) progress = 100;
+        progressBar.style.width = `${progress}%`;
+        
+        if (progress === 100) {
+            clearInterval(interval);
+            hideLoader();
+        }
+    }, 100);
+    
+    // Fallback in case loading takes too long
+    setTimeout(hideLoader, 5000);
+}
+
+// Function to hide loader and show content
+function hideLoader() {
+    document.body.classList.add('loaded');
+    // Start animations after loading
+    animateOnScroll();
+    startCounters();
+    
+    // Force hide after animation completes
+    setTimeout(() => {
+        const loader = document.querySelector('.loader');
+        if (loader) {
+            loader.style.display = 'none';
+        }
+    }, 600); // Slightly longer than the CSS transition
+}
+
+// Ensure loader hides when all resources are loaded
+window.addEventListener('load', hideLoader);
+
+// Add event listener for page transitions
+document.querySelectorAll('a:not([href^="#"])').forEach(link => {
+    if (link.hostname === window.location.hostname) {
+        link.addEventListener('click', function(e) {
+            if (!this.getAttribute('target') || this.getAttribute('target') === '_self') {
+                e.preventDefault();
+                document.body.classList.add('page-transition-out');
+                setTimeout(() => {
+                    window.location.href = this.href;
+                }, 500);
+            }
+                    e.preventDefault();
+                    document.body.classList.add('page-transition-out');
+                    setTimeout(() => {
+                        window.location.href = this.href;
+                    }, 500);
+                }
+            });
+        }
+    });
+    
+    // Initialize AOS (Animate On Scroll)
+    if (typeof AOS !== 'undefined') {
+        AOS.init({
+            duration: 800,
+            once: true,
+            offset: 100
+        });
+    }
+});
